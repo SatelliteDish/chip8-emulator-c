@@ -2,13 +2,18 @@
 #define DISPLAY_H
 
 #include <SDL3/SDL.h>
+#include <stdint.h>
 
-bool Display_Init(SDL_Window** window, SDL_Surface** surface);
-bool Display_Quit(SDL_Window** window, SDL_Surface** surface);
+struct display {
+  SDL_Window* window;
+};
 
-void Display_SetPixel(SDL_Surface* surface, unsigned char x, unsigned char y);
-bool Display_Update(SDL_Window* window);
-bool Display_DrawSprite(SDL_Surface* surface, unsigned char* sprite,
-                        unsigned char len);
+bool display__init(struct display* d);
+bool display__quit(struct display* d);
+
+void display__set_pixel(struct display d, unsigned char x, unsigned char y);
+bool display__draw_sprite(struct display, unsigned char* sprite, size_t len);
+bool display__clear(struct display d);
+bool display__update(struct display d);
 
 #endif

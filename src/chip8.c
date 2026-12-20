@@ -36,9 +36,6 @@ void print_char(unsigned char* mem, int idx);
 unsigned char* get_char_sprite(unsigned char* memory, unsigned char character);
 
 int main(int argc, char* argv[]) {
-  SDL_Window* window = NULL;
-  SDL_Surface* surface = NULL;
-
   unsigned char memory[4096] = {0};
   if (!write_font_to_memory(memory)) {
     SDL_Log("Failed to load font into memory.\n");
@@ -49,7 +46,8 @@ int main(int argc, char* argv[]) {
   struct Timer timer = CreateTimer();
   struct Timer sound = CreateTimer();
 
-  if (!Display_Init(&window, &surface)) {
+  struct display disp;
+  if (!display__init(&disp)) {
     SDL_Log("Failed to initialize display.\n");
     return 1;
   }
@@ -120,17 +118,18 @@ int main(int argc, char* argv[]) {
           break;
         }
         if (sprite != NULL) {
-          Display_DrawSprite(surface, sprite, 5);
+          display__clear(disp);
+          display__draw_sprite(disp, sprite, 5);
         }
 
-        Display_Update(window);
+        display__update(disp);
       }
     }
 
     nanosleep(&req, &rem);
   }
 
-  if (!Display_Quit(&window, &surface)) {
+  if (!display__quit(&disp)) {
     SDL_Log("Failed to quit display!\n");
     return 1;
   }
