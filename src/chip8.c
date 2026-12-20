@@ -1,4 +1,5 @@
 #include "display.h"
+#include "input.h"
 #include "timer/timer.h"
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_events.h>
@@ -24,12 +25,6 @@
 // DELAY TIMER: 1 byte decremented 60/s till 0
 // SOUND TIMER: 1 byte decremented 60/s till 0, beeps while not 0
 // GENERAL REGISTERS: 16 * 1 byte, V0-VF
-
-// INPUTS - Key(Mapping)
-// 1(1) 2(2) 3(3) 4(C)
-// Q(4) W(5) E(6) R(D)
-// A(7) S(8) D(9) F(E)
-// Z(A) X(0) C(B) V(F)
 
 bool write_font_to_memory(unsigned char* mem);
 void print_char(unsigned char* mem, int idx);
@@ -63,60 +58,9 @@ int main(int argc, char* argv[]) {
       if (ev.type == SDL_EVENT_QUIT) {
         quit = 1;
       } else if (ev.type == SDL_EVENT_KEY_DOWN) {
-        unsigned char* sprite;
-        switch (ev.key.scancode) {
-        case 30:
-          sprite = get_char_sprite(memory, 0x1);
-          break;
-        case 31:
-          sprite = get_char_sprite(memory, 0x2);
-          break;
-        case 32:
-          sprite = get_char_sprite(memory, 0x3);
-          break;
-        case 33:
-          sprite = get_char_sprite(memory, 0xC);
-          break;
-        case 20:
-          sprite = get_char_sprite(memory, 0x4);
-          break;
-        case 26:
-          sprite = get_char_sprite(memory, 0x5);
-          break;
-        case 8:
-          sprite = get_char_sprite(memory, 0x6);
-          break;
-        case 21:
-          sprite = get_char_sprite(memory, 0xD);
-          break;
-        case 4:
-          sprite = get_char_sprite(memory, 0x7);
-          break;
-        case 22:
-          sprite = get_char_sprite(memory, 0x8);
-          break;
-        case 7:
-          sprite = get_char_sprite(memory, 0x9);
-          break;
-        case 9:
-          sprite = get_char_sprite(memory, 0xE);
-          break;
-        case 29:
-          sprite = get_char_sprite(memory, 0xA);
-          break;
-        case 27:
-          sprite = get_char_sprite(memory, 0x0);
-          break;
-        case 6:
-          sprite = get_char_sprite(memory, 0xB);
-          break;
-        case 25:
-          sprite = get_char_sprite(memory, 0xF);
-          break;
-        default:
-          sprite = NULL;
-          break;
-        }
+        enum input key = input__from_scancode(ev.key.scancode);
+        unsigned char* sprite =
+            key == INPUT_NONE ? NULL : get_char_sprite(memory, key);
         if (sprite != NULL) {
           display__clear(disp);
           display__draw_sprite(disp, sprite, 5);
