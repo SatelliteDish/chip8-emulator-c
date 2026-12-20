@@ -3,6 +3,10 @@ LDFLAGS += $(shell pkg-config sdl3 --libs)
 
 ALL_SRCS  := $(shell find src -name '*.c')
 
+OUT       := build
+BIN_OUT   := $(OUT)/bin
+OBJ_OUT   := $(OUT)/obj
+
 SRCS      := $(filter-out %.test.c,$(ALL_SRCS))
 OBJS      := $(patsubst %.c,%.o,$(SRCS))
 
@@ -11,21 +15,26 @@ TEST_OBJS := $(patsubst %.c,%.o,$(TESTS))
 
 DEPS      := $(OBJS:.o=.d) $(TEST_OBJS:.o=.d)
 
-.PHONY: build run test clean
+.PHONY: build build/main build/test run test clean
 
-build: $(OBJS)
-	$(CC) $^ -o chip8 $(LDFLAGS)
+build:
+	mkdir -p $(BIN_OUT)
+	mkdir -p $(OBJ_OUT)
 
-run: build
-	./chip8
+build/main: build $(OBJS)
+	$(CC) $(filter-out build,$^) -o $(BIN_OUT)/chip8 $(LDFLAGS)
+	find ./src \( -name *.o -o -name *.d -type f \) -exec mv {} $(OBJ_OUT) \;
 
-run-tests: $(OBJS) $(TEST_OBJS)
-	$(CC) $(filter-out src/chip8.%,$^) -o $@ $(LDFLAGS) -lcunit
+run: build/main
+	$(BIN_OUT)/chip8
 
-test: run-tests
-	./run-tests
+build/test: build $(OBJS) $(TEST_OBJS)
+	$(CC) $(filter-out src/chip8.% build,$^) -o $(BIN_OUT)/run-tests $(LDFLAGS) -lcunit
+
+test: build/test
+	$(BIN_OUT)/run-tests
 
 clean:
-	rm -f $(OBJS) $(TEST_OBJS) $(DEPS) chip8 run-tests
+	rm -f $(OBJS) $(TEST_OBJS) $(DEPS) $(OUT)
 
 -include $(DEPS)

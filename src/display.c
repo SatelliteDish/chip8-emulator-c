@@ -63,6 +63,25 @@ void Display_SetPixel(SDL_Surface* surface, unsigned char x, unsigned char y) {
   return;
 }
 
+bool Display_DrawSprite(SDL_Surface* surface, unsigned char* sprite,
+                        unsigned char len) {
+  for (int i = 0; i < len; i++) {
+    if ((sprite[i] & 0b10000000) == 0b10000000) {
+      Display_SetPixel(surface, 0, i);
+    }
+    if ((sprite[i] & 0b01000000) == 0b01000000) {
+      Display_SetPixel(surface, 1, i);
+    }
+    if ((sprite[i] & 0b00100000) == 0b00100000) {
+      Display_SetPixel(surface, 2, i);
+    }
+    if ((sprite[i] & 0b00010000) == 0b00010000) {
+      Display_SetPixel(surface, 3, i);
+    }
+  }
+  return false;
+}
+
 bool Display_Update(SDL_Window* window) {
   return SDL_UpdateWindowSurface(window);
 }

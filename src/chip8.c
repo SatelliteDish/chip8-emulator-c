@@ -1,9 +1,9 @@
 #include "display.h"
 #include "timer/timer.h"
 #include <SDL3/SDL.h>
+#include <SDL3/SDL_events.h>
 #include <SDL3/SDL_main.h>
 #include <stdbool.h>
-#include <stdio.h>
 #include <time.h>
 
 // MEMORY: 4KB 4096 bytes
@@ -31,12 +31,13 @@
 // A(7) S(8) D(9) F(E)
 // Z(A) X(0) C(B) V(F)
 
-bool write_font_to_memory(unsigned char *mem);
-void print_char(unsigned char *mem, int idx);
+bool write_font_to_memory(unsigned char* mem);
+void print_char(unsigned char* mem, int idx);
+unsigned char* get_char_sprite(unsigned char* memory, unsigned char character);
 
-int main(int argc, char *argv[]) {
-  SDL_Window *window = NULL;
-  SDL_Surface *surface = NULL;
+int main(int argc, char* argv[]) {
+  SDL_Window* window = NULL;
+  SDL_Surface* surface = NULL;
 
   unsigned char memory[4096] = {0};
   if (!write_font_to_memory(memory)) {
@@ -58,14 +59,71 @@ int main(int argc, char *argv[]) {
   SDL_zero(ev);
 
   struct timespec rem, req = {0, 16666666}; // 1/60 second
-  Display_SetPixel(surface, 0, 0);
-  Display_SetPixel(surface, 32, 16);
-  Display_Update(window);
 
   while (quit == 0) {
     if (SDL_PollEvent(&ev) == true) {
       if (ev.type == SDL_EVENT_QUIT) {
         quit = 1;
+      } else if (ev.type == SDL_EVENT_KEY_DOWN) {
+        unsigned char* sprite;
+        switch (ev.key.scancode) {
+        case 30:
+          sprite = get_char_sprite(memory, 0x1);
+          break;
+        case 31:
+          sprite = get_char_sprite(memory, 0x2);
+          break;
+        case 32:
+          sprite = get_char_sprite(memory, 0x3);
+          break;
+        case 33:
+          sprite = get_char_sprite(memory, 0xC);
+          break;
+        case 20:
+          sprite = get_char_sprite(memory, 0x4);
+          break;
+        case 26:
+          sprite = get_char_sprite(memory, 0x5);
+          break;
+        case 8:
+          sprite = get_char_sprite(memory, 0x6);
+          break;
+        case 21:
+          sprite = get_char_sprite(memory, 0xD);
+          break;
+        case 4:
+          sprite = get_char_sprite(memory, 0x7);
+          break;
+        case 22:
+          sprite = get_char_sprite(memory, 0x8);
+          break;
+        case 7:
+          sprite = get_char_sprite(memory, 0x9);
+          break;
+        case 9:
+          sprite = get_char_sprite(memory, 0xE);
+          break;
+        case 29:
+          sprite = get_char_sprite(memory, 0xA);
+          break;
+        case 27:
+          sprite = get_char_sprite(memory, 0x0);
+          break;
+        case 6:
+          sprite = get_char_sprite(memory, 0xB);
+          break;
+        case 25:
+          sprite = get_char_sprite(memory, 0xF);
+          break;
+        default:
+          sprite = NULL;
+          break;
+        }
+        if (sprite != NULL) {
+          Display_DrawSprite(surface, sprite, 5);
+        }
+
+        Display_Update(window);
       }
     }
 
@@ -80,7 +138,7 @@ int main(int argc, char *argv[]) {
   return 0;
 }
 
-bool write_font_to_memory(unsigned char *mem) {
+bool write_font_to_memory(unsigned char* mem) {
   unsigned char font[] = {
       0xF0, 0x90, 0x90, 0x90, 0xF0, // 0
       0x20, 0x60, 0x20, 0x20, 0x70, // 1
@@ -102,18 +160,13 @@ bool write_font_to_memory(unsigned char *mem) {
   int font_size = sizeof(font) / sizeof(font[0]); // Should be 80, 80/1
 
   for (int i = 0; i < font_size; i++) {
-    int mem_idx = 80 + i; // Offset to start writing font at 0x050
+    int mem_idx = 0x050 + i; // Offset to start writing font at 0x050
     mem[mem_idx] = font[i];
   }
 
   return true;
 }
 
-void print_char(unsigned char *mem, int idx) {
-  int offset = 0x50;
-  int char_len = 5;
-
-  for (int i = 0; i < char_len; i++) {
-    printf("%02b\n", mem[offset + idx + i]);
-  }
+unsigned char* get_char_sprite(unsigned char* memory, unsigned char character) {
+  return &memory[80 + (character * 5)];
 }
