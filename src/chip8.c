@@ -6,9 +6,6 @@
 #include <stdio.h>
 #include <time.h>
 
-SDL_Window *window = NULL;
-SDL_Surface *window_surface = NULL;
-
 // MEMORY: 4KB 4096 bytes
 // All memory is writeable
 // Execution starts at adress 200
@@ -38,7 +35,8 @@ bool write_font_to_memory(unsigned char *mem);
 void print_char(unsigned char *mem, int idx);
 
 int main(int argc, char *argv[]) {
-  SDL_Log("%s\n", argv[1]);
+  SDL_Window *window = NULL;
+  SDL_Surface *surface = NULL;
 
   unsigned char memory[4096] = {0};
   if (!write_font_to_memory(memory)) {
@@ -50,7 +48,7 @@ int main(int argc, char *argv[]) {
   struct Timer timer = CreateTimer();
   struct Timer sound = CreateTimer();
 
-  if (!Display_Init(window, window_surface)) {
+  if (!Display_Init(&window, &surface)) {
     SDL_Log("Failed to initialize display.\n");
     return 1;
   }
@@ -60,6 +58,9 @@ int main(int argc, char *argv[]) {
   SDL_zero(ev);
 
   struct timespec rem, req = {0, 16666666}; // 1/60 second
+  Display_SetPixel(surface, 0, 0);
+  Display_SetPixel(surface, 32, 16);
+  Display_Update(window);
 
   while (quit == 0) {
     if (SDL_PollEvent(&ev) == true) {
@@ -68,11 +69,10 @@ int main(int argc, char *argv[]) {
       }
     }
 
-    SDL_Log("Tick\n");
     nanosleep(&req, &rem);
   }
 
-  if (!Display_Quit(window, window_surface)) {
+  if (!Display_Quit(&window, &surface)) {
     SDL_Log("Failed to quit display!\n");
     return 1;
   }
