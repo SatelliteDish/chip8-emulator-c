@@ -12,7 +12,7 @@
 
 #define SCREEN_TITLE "Chip8"
 
-bool Display_Init(SDL_Window **window, SDL_Surface **surface) {
+bool Display_Init(SDL_Window** window, SDL_Surface** surface) {
   if (SDL_Init(SDL_INIT_VIDEO) == false) {
     SDL_Log("Could not initialize SDL! Error: %s\n", SDL_GetError());
     return false;
@@ -30,7 +30,7 @@ bool Display_Init(SDL_Window **window, SDL_Surface **surface) {
   return true;
 }
 
-bool Display_Quit(SDL_Window **window, SDL_Surface **surface) {
+bool Display_Quit(SDL_Window** window, SDL_Surface** surface) {
   SDL_DestroyWindow(*window);
   *window = NULL;
   *surface = NULL;
@@ -38,7 +38,7 @@ bool Display_Quit(SDL_Window **window, SDL_Surface **surface) {
   return true;
 }
 
-void Display_SetPixel(SDL_Surface *surface, unsigned char x, unsigned char y) {
+void Display_SetPixel(SDL_Surface* surface, unsigned char x, unsigned char y) {
   if (x >= SCREEN_WIDTH || y >= SCREEN_HEIGHT) {
     return;
   }
@@ -63,6 +63,6 @@ void Display_SetPixel(SDL_Surface *surface, unsigned char x, unsigned char y) {
   return;
 }
 
-bool Display_Update(SDL_Window *window) {
+bool Display_Update(SDL_Window* window) {
   return SDL_UpdateWindowSurface(window);
 }

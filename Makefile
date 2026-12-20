@@ -19,8 +19,6 @@ build: $(OBJS)
 run: build
 	./chip8
 
-# chip8.o is excluded because chip8.c presumably defines main(),
-# which would clash with the main() in main.test.c
 run-tests: $(OBJS) $(TEST_OBJS)
 	$(CC) $(filter-out src/chip8.%,$^) -o $@ $(LDFLAGS) -lcunit
 
