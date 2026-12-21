@@ -8,7 +8,6 @@
 // 000-1FF was used for intepreter, can be left blank
 // I'm storing the font there as is typical
 
-#define RAM_SIZE 4096 // 4KB
 #define FONT_OFFSET 0x050
 
 // Create and initialize a new RAM struct of expected size

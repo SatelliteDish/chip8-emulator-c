@@ -1,5 +1,6 @@
 #include "display.h"
 #include <SDL3/SDL.h>
+#include <SDL3/SDL_pixels.h>
 #include <stdbool.h>
 
 // DISPLAY: 64 x 32A
@@ -57,7 +58,11 @@ void display__set_pixel(struct display d, unsigned char x, unsigned char y) {
     }
   }
 
-  Uint32 color = SDL_MapSurfaceRGB(surface, 255, 255, 255); // White
+  Uint8* row = (Uint8*)surface->pixels + (y * SCREEN_MULT) * surface->pitch;
+  Uint32 existing_color = ((Uint32*)row)[(x * SCREEN_MULT)];
+  Uint32 color = existing_color == SDL_MapSurfaceRGB(surface, 0, 0, 0)
+                     ? SDL_MapSurfaceRGB(surface, 255, 255, 255)
+                     : SDL_MapSurfaceRGB(surface, 0, 0, 0);
   SDL_Rect rect = {.x = x * SCREEN_MULT,
                    .y = y * SCREEN_MULT,
                    .w = SCREEN_MULT,
@@ -71,26 +76,17 @@ void display__set_pixel(struct display d, unsigned char x, unsigned char y) {
   return;
 }
 
-bool display__draw_sprite(struct display d, unsigned char* sprite, size_t len) {
-  uint8_t flag0 = 1 << 7;
-  uint8_t flag1 = 1 << 6;
-  uint8_t flag2 = 1 << 5;
-  uint8_t flag3 = 1 << 4;
-  for (int i = 0; i < len; i++) {
-    if ((sprite[i] & flag0) == flag0) {
-      display__set_pixel(d, 0, i);
-    }
-    if ((sprite[i] & flag1) == flag1) {
-      display__set_pixel(d, 1, i);
-    }
-    if ((sprite[i] & flag2) == flag2) {
-      display__set_pixel(d, 2, i);
-    }
-    if ((sprite[i] & flag3) == flag3) {
-      display__set_pixel(d, 3, i);
+bool display__draw_sprite(struct display d, uint8_t x, uint8_t y,
+                          uint8_t* sprite, size_t len) {
+  for (int sr = 0; sr < len; sr++) { // sprite row
+    for (int sc = 0; sc < 8; sc++) { // sprite column
+      uint8_t mask = 1 << sc;
+      if ((sprite[sr] & mask) == mask) {
+        display__set_pixel(d, 8 - sc - 1 + x, sr + y);
+      }
     }
   }
-  return false;
+  return true;
 }
 
 bool display__clear(struct display d) {

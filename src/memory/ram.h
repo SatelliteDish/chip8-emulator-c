@@ -5,6 +5,9 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#define RAM_SIZE 4096 // 4KB
+#define RAM_FREE 4096 - 0x200
+
 struct ram {
   uint8_t* memory;
   size_t size;

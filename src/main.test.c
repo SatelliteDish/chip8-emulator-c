@@ -1,3 +1,4 @@
+#include "chip8.test.h"
 #include "counter/counter.test.h"
 #include "stack.test.h"
 #include <CUnit/Basic.h>
@@ -12,7 +13,7 @@ int main() {
     goto done;
   }
 
-  if (!add_counter_suite() || !add_stack_suite()) {
+  if (!add_counter_suite() || !add_stack_suite() || !add_chip8_suite()) {
     fprintf(stderr, "Failed to add test suites: %s\n", CU_get_error_msg());
     goto cleanup;
   }
