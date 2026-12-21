@@ -1,0 +1,31 @@
+#ifndef CHIP8_H
+#define CHIP8_H
+
+#include "counter/counter.h"
+#include "display/display.h"
+#include "memory/ram.h"
+#include "stack.h"
+#include <stddef.h>
+
+struct chip8 {
+  // pointers
+  uint16_t pc;  // program counter
+  uint16_t idx; // index register
+  size_t load_len;
+
+  // resources
+  struct display display;
+  struct stack stack;
+  struct ram ram;
+  struct counter timer;
+  struct counter sound;
+  uint8_t registers[16];
+};
+
+bool chip8__init(struct chip8* emu);
+bool chip8__quit(struct chip8* emu);
+
+bool chip8__load(struct chip8* emu, uint8_t* data, size_t len);
+bool chip8__execute(struct chip8* emu);
+
+#endif
