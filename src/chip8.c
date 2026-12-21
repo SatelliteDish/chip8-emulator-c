@@ -93,8 +93,8 @@ bool chip8__execute_command(struct chip8* emu, uint16_t cmd) {
   } else if ((cmd & 0xF000) == 0xD000) { // 0xDXYN
     // draw a sprite N pixels tall from location idx points to
     // at x position held at VX, and y held at VY
-    uint8_t x = emu->registers[(cmd & 0X0F00) >> 2];
-    uint8_t y = emu->registers[(cmd & 0X00F0) >> 1];
+    uint8_t x = emu->registers[(cmd & 0X0F00) >> 8];
+    uint8_t y = emu->registers[(cmd & 0X00F0) >> 4];
     uint8_t* sprite = &emu->ram.memory[emu->idx];
     uint8_t sprite_len = cmd & 0x000F;
 
