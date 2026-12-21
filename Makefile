@@ -29,7 +29,7 @@ run: build/main
 	$(BIN_OUT)/chip8
 
 build/test: build $(OBJS) $(TEST_OBJS)
-	$(CC) $(filter-out src/chip8.% build,$^) -o $(BIN_OUT)/run-tests $(LDFLAGS) -lcunit
+	$(CC) $(filter-out src/main.c src/main.o build,$^) -o $(BIN_OUT)/run-tests $(LDFLAGS) -lcunit
 	find ./src \( -name *.o -o -name *.d -type f \) -exec mv {} $(OBJ_OUT) \;
 
 test: build/test
