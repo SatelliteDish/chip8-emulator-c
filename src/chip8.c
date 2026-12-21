@@ -1,6 +1,7 @@
 #include "display/display.h"
 #include "input/input.h"
 #include "memory/ram.h"
+#include "stack.h"
 #include "timer/timer.h"
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_events.h>
@@ -14,7 +15,6 @@
 
 // PROGRAM COUNTER
 // INDEX REGISTER "I": 2 bytes
-// STACK: N * 2 bytes
 // DELAY TIMER: 1 byte decremented 60/s till 0
 // SOUND TIMER: 1 byte decremented 60/s till 0, beeps while not 0
 // GENERAL REGISTERS: 16 * 1 byte, V0-VF
@@ -26,7 +26,12 @@ int main(int argc, char* argv[]) {
     return 1;
   }
 
-  short int stack[16] = {0};
+  struct stack emu_stack;
+  if (!stack__init(&emu_stack)) {
+    SDL_Log("Failed to init stack.\n");
+    return 1;
+  }
+
   struct Timer timer = CreateTimer();
   struct Timer sound = CreateTimer();
 
