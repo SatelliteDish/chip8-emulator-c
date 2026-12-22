@@ -1,4 +1,9 @@
 build/
 
+# Build files
+*.o
+*.d
+
 # vim
 *.swp
+*.swo
