@@ -37,6 +37,7 @@ run/test: test
 	$(BIN_OUT)/run-tests
 
 clean:
-	rm -f $(OBJS) $(TEST_OBJS) $(DEPS) $(OUT)
+	rm -f $(OBJS) $(TEST_OBJS) $(DEPS)
+	rm -rf $(OUT)
 
 -include $(DEPS)
