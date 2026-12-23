@@ -3,7 +3,7 @@
 
 #include <stdint.h>
 
-enum input {
+enum input : uint8_t {
   INPUT_0,
   INPUT_1,
   INPUT_2,
@@ -20,9 +20,10 @@ enum input {
   INPUT_D,
   INPUT_E,
   INPUT_F,
+  INPUT_EXIT,
   INPUT_NONE,
 };
 
-enum input input__from_scancode(uint32_t scancode);
+enum input poll_event();
 
 #endif

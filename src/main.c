@@ -1,6 +1,4 @@
 #include "chip8.h"
-#include "display/display.h"
-#include "input/input.h"
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_main.h>

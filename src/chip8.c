@@ -1,10 +1,13 @@
 #include "chip8.h"
 #include "counter/counter.h"
 #include "display/display.h"
+#include "input/input.h"
 #include <string.h>
 #include <time.h>
 
 #define EX_START 0x200
+
+enum input current_input;
 
 bool chip8__init(struct chip8* emu) {
   if (!ram__create(&emu->ram)) {
@@ -112,6 +115,11 @@ bool chip8__execute(struct chip8* emu) {
 
   struct timespec rem, req = {0, 1428571}; // 1/700 second
   while (chip8__scan(emu, &cmd)) {
+    current_input = poll_event();
+    if (current_input == INPUT_EXIT) {
+      SDL_Log("Received exit\n");
+      break;
+    }
     if (!chip8__execute_command(emu, cmd)) {
       success = false;
       break;
