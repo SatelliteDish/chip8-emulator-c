@@ -3,6 +3,7 @@
 #include "display/display.h"
 #include "input/input.h"
 #include "stack.h"
+#include <stdlib.h>
 #include <string.h>
 #include <time.h>
 
@@ -94,6 +95,15 @@ bool chip8__execute_command(struct chip8* emu, uint16_t cmd) {
   } else if ((cmd & 0xF000) == 0xA000) { // 0xANNN Set IDX
     // set index register to NNN
     emu->idx = cmd & 0x0FFF;
+  } else if ((cmd & 0xF000) == 0xB000) { // 0xBNNN Set IDX w/ offset
+    // set index register to NNN + V0
+    emu->idx = (cmd & 0x0FFF) + emu->registers[0x0];
+  } else if ((cmd * 0xF000) == 0xC000) { // 0xCXNN Random
+    // Generates a random number, ANDs it with NN, stores result in VX
+    uint8_t x = (cmd & 0x0F00) >> 8;
+    uint8_t nn = cmd & 0x00FF;
+    uint8_t rnd = rand();
+    emu->registers[x] = rnd & nn;
   } else if ((cmd & 0xF000) == 0xD000) { // 0xDXYN Draw
     // draw a sprite N pixels tall from location idx points to
     // at x position held at VX, and y held at VY
@@ -128,7 +138,7 @@ bool chip8__execute_command(struct chip8* emu, uint16_t cmd) {
     if (emu->registers[x] != nn) {
       emu->pc += 2;
     }
-  } else if ((cmd & 0xF000) == 0x5000) { // 0x5XY0 Skip conditionally
+  } else if ((cmd & 0xF00F) == 0x5000) { // 0x5XY0 Skip conditionally
     // skips next instruction if VX == VY
     uint8_t x = (cmd & 0x0F00) >> 8;
     uint8_t y = (cmd & 0x00F0) >> 4;
@@ -136,7 +146,7 @@ bool chip8__execute_command(struct chip8* emu, uint16_t cmd) {
     if (emu->registers[x] == emu->registers[y]) {
       emu->pc += 2;
     }
-  } else if ((cmd & 0xF000) == 0x9000) { // 0x9XY0 Skip conditionally
+  } else if ((cmd & 0xF00F) == 0x9000) { // 0x9XY0 Skip conditionally
     // skips next instruction if VX != VY
     uint8_t x = (cmd & 0x0F00) >> 8;
     uint8_t y = (cmd & 0x00F0) >> 4;
@@ -144,6 +154,61 @@ bool chip8__execute_command(struct chip8* emu, uint16_t cmd) {
     if (emu->registers[x] != emu->registers[y]) {
       emu->pc += 2;
     }
+  } else if ((cmd & 0xF00F) == 0x8000) { // 0x8XY0 Set
+    // VX is set to VY
+    uint8_t x = (cmd & 0x0F00) >> 8;
+    uint8_t y = (cmd & 0x00F0) >> 4;
+    emu->registers[x] = emu->registers[y];
+  } else if ((cmd & 0xF00F) == 0x8001) { // 0x8XY1 Binary OR
+    // VX is set to VX | VY
+    uint8_t x = (cmd & 0x0F00) >> 8;
+    uint8_t y = (cmd & 0x00F0) >> 4;
+    emu->registers[x] = emu->registers[x] | emu->registers[y];
+  } else if ((cmd & 0xF00F) == 0x8002) { // 0x8XY2 Binary AND
+    // VX is set to VX & VY
+    uint8_t x = (cmd & 0x0F00) >> 8;
+    uint8_t y = (cmd & 0x00F0) >> 4;
+    emu->registers[x] = emu->registers[x] & emu->registers[y];
+  } else if ((cmd & 0xF00F) == 0x8003) { // 0x8XY3 Logical XOR
+    // VX is set to VX ^ VY
+    uint8_t x = (cmd & 0x0F00) >> 8;
+    uint8_t y = (cmd & 0x00F0) >> 4;
+    emu->registers[x] = emu->registers[x] ^ emu->registers[y];
+  } else if ((cmd & 0xF00F) == 0x8004) { // 0x8XY4 Add
+    // VX is set to VX + VY
+    uint8_t x = (cmd & 0x0F00) >> 8;
+    uint8_t y = (cmd & 0x00F0) >> 4;
+    emu->registers[x] = emu->registers[x] + emu->registers[y];
+  } else if ((cmd & 0xF00F) == 0x8005) { // 0x8XY5 Subtract
+    // VX is set to VX - VY
+    uint8_t x = (cmd & 0x0F00) >> 8;
+    uint8_t y = (cmd & 0x00F0) >> 4;
+    emu->registers[x] = emu->registers[x] - emu->registers[y];
+    emu->registers[0xF] = x > y ? 1 : 0; // set carry register
+  } else if ((cmd & 0xF00F) == 0x8007) { // 0x8XY7 Subtract
+    // VX is set to VY - VX
+    uint8_t x = (cmd & 0x0F00) >> 8;
+    uint8_t y = (cmd & 0x00F0) >> 4;
+    emu->registers[x] = emu->registers[y] - emu->registers[x];
+    emu->registers[0xF] = y > x ? 1 : 0; // set carry register
+  } else if ((cmd & 0xF00F) == 0x8006) { // 0x8XY6 Right Shift
+    // set VX to VY, then shift 1 right
+    uint8_t x = (cmd & 0x0F00) >> 8;
+    uint8_t y = (cmd & 0x00F0) >> 4;
+    uint8_t* vx = &emu->registers[x];
+    *vx = emu->registers[y];
+    uint8_t lost = *vx & 0x01; // get first bit
+    *vx = *vx >> 1;
+    emu->registers[0xF] = lost;
+  } else if ((cmd & 0xF00F) == 0x800E) { // 0x8XYE Left Shift
+    // set VX to VY, then shift 1 Left
+    uint8_t x = (cmd & 0x0F00) >> 8;
+    uint8_t y = (cmd & 0x00F0) >> 4;
+    uint8_t* vx = &emu->registers[x];
+    *vx = emu->registers[y];
+    uint8_t lost = (*vx & 0x80) >> 7; // get last bit and shift to place
+    *vx = *vx << 1;
+    emu->registers[0xF] = lost;
   } else {
     success = false;
   }

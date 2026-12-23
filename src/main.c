@@ -4,6 +4,7 @@
 #include <SDL3/SDL_main.h>
 #include <stdbool.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <time.h>
 
 // INPUT:
@@ -22,6 +23,7 @@ int main(int argc, char* argv[]) {
     return 1;
   }
 
+  srand(time(NULL)); // Seed random
   struct chip8 emu;
   if (!chip8__init(&emu)) {
     SDL_Log("Failed to init emulator!\n");
