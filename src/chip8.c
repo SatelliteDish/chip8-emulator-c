@@ -112,6 +112,38 @@ bool chip8__execute_command(struct chip8* emu, uint16_t cmd) {
     uint16_t popped;
     stack__pop(&emu->stack, &popped);
     emu->pc = popped;
+  } else if ((cmd & 0xF000) == 0x3000) { // 0x3XNN Skip conditionally
+    // skips next instruction if VX == NN
+    uint8_t x = (cmd & 0x0F00) >> 8;
+    uint8_t nn = cmd & 0x00FF;
+
+    if (emu->registers[x] == nn) {
+      emu->pc += 2;
+    }
+  } else if ((cmd & 0xF000) == 0x4000) { // 0x4XNN Skip conditionally
+    // skips next instruction if VX != NN
+    uint8_t x = (cmd & 0x0F00) >> 8;
+    uint8_t nn = cmd & 0x00FF;
+
+    if (emu->registers[x] != nn) {
+      emu->pc += 2;
+    }
+  } else if ((cmd & 0xF000) == 0x5000) { // 0x5XY0 Skip conditionally
+    // skips next instruction if VX == VY
+    uint8_t x = (cmd & 0x0F00) >> 8;
+    uint8_t y = (cmd & 0x00F0) >> 4;
+
+    if (emu->registers[x] == emu->registers[y]) {
+      emu->pc += 2;
+    }
+  } else if ((cmd & 0xF000) == 0x9000) { // 0x9XY0 Skip conditionally
+    // skips next instruction if VX != VY
+    uint8_t x = (cmd & 0x0F00) >> 8;
+    uint8_t y = (cmd & 0x00F0) >> 4;
+
+    if (emu->registers[x] != emu->registers[y]) {
+      emu->pc += 2;
+    }
   } else {
     success = false;
   }
