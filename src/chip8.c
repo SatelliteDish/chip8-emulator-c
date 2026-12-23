@@ -110,7 +110,7 @@ bool chip8__execute(struct chip8* emu) {
   uint16_t cmd;
   bool success = true;
 
-  struct timespec rem, req = {0, 16666666}; // 1/60 second
+  struct timespec rem, req = {0, 1428571}; // 1/700 second
   while (chip8__scan(emu, &cmd)) {
     if (!chip8__execute_command(emu, cmd)) {
       success = false;
