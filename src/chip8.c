@@ -2,6 +2,7 @@
 #include "counter/counter.h"
 #include "display/display.h"
 #include "input/input.h"
+#include "stack.h"
 #include <string.h>
 #include <time.h>
 
@@ -85,15 +86,15 @@ bool chip8__execute_command(struct chip8* emu, uint16_t cmd) {
     uint8_t vx = (cmd & 0x0F00) >> 8;
     uint8_t val = cmd & 0x00FF;
     emu->registers[vx] = val;
-  } else if ((cmd & 0xF000) == 0x7000) { // 0x7XNN
+  } else if ((cmd & 0xF000) == 0x7000) { // 0x7XNN Add
     // add value NN to register VX
     uint8_t vx = (cmd & 0x0F00) >> 8;
     uint8_t val = cmd & 0x00FF;
     emu->registers[vx] += val;
-  } else if ((cmd & 0xF000) == 0xA000) { // 0xANNN
+  } else if ((cmd & 0xF000) == 0xA000) { // 0xANNN Set IDX
     // set index register to NNN
     emu->idx = cmd & 0x0FFF;
-  } else if ((cmd & 0xF000) == 0xD000) { // 0xDXYN
+  } else if ((cmd & 0xF000) == 0xD000) { // 0xDXYN Draw
     // draw a sprite N pixels tall from location idx points to
     // at x position held at VX, and y held at VY
     uint8_t x = emu->registers[(cmd & 0X0F00) >> 8];
@@ -102,6 +103,15 @@ bool chip8__execute_command(struct chip8* emu, uint16_t cmd) {
     uint8_t sprite_len = cmd & 0x000F;
 
     display__draw_sprite(emu->display, x, y, sprite, sprite_len);
+  } else if ((cmd & 0xF000) == 0x2000) { // 0x2NNN Call Subroutine
+    // move to NNN and push return location
+    uint16_t addr = cmd & 0x0FFF;
+    stack__push(&emu->stack, emu->pc); // push return location
+    emu->pc = addr;
+  } else if (cmd == 0x00EE) { // 0x00EE Return
+    uint16_t popped;
+    stack__pop(&emu->stack, &popped);
+    emu->pc = popped;
   } else {
     success = false;
   }
