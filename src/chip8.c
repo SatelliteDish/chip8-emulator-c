@@ -2,6 +2,7 @@
 #include "counter/counter.h"
 #include "display/display.h"
 #include "input/input.h"
+#include "memory/ram.h"
 #include "stack.h"
 #include <stdlib.h>
 #include <string.h>
@@ -154,6 +155,18 @@ bool chip8__execute_command(struct chip8* emu, uint16_t cmd) {
     if (emu->registers[x] != emu->registers[y]) {
       emu->pc += 2;
     }
+  } else if ((cmd & 0xF0FF) == 0xE09E) { // 0xEX9E Skip if key
+    // skips one instruction if key X is currently pressed
+    uint8_t key = (cmd & 0x0F00) >> 8;
+    if (current_input == key) {
+      emu->pc += 2;
+    }
+  } else if ((cmd & 0xF0FF) == 0xE0A1) { // 0xEXA1 Skip if not key
+    // skips one instruction if key X is not currently pressed
+    uint8_t key = (cmd & 0x0F00) >> 8;
+    if (current_input != key) {
+      emu->pc += 2;
+    }
   } else if ((cmd & 0xF00F) == 0x8000) { // 0x8XY0 Set
     // VX is set to VY
     uint8_t x = (cmd & 0x0F00) >> 8;
@@ -209,6 +222,64 @@ bool chip8__execute_command(struct chip8* emu, uint16_t cmd) {
     uint8_t lost = (*vx & 0x80) >> 7; // get last bit and shift to place
     *vx = *vx << 1;
     emu->registers[0xF] = lost;
+  } else if ((cmd & 0xF0FF) == 0xF007) { // 0xFX07 Read timer
+    // Sets VX to current value of timer
+    uint8_t x = (cmd & 0x0F00) >> 8;
+    emu->registers[x] = emu->timer.remaining;
+  } else if ((cmd & 0xF0FF) == 0xF015) { // 0xFX15 Set timer
+    // Sets timer to VX
+    uint8_t x = (cmd & 0x0F00) >> 8;
+    emu->timer.remaining = emu->registers[x];
+  } else if ((cmd & 0xF0FF) == 0xF018) { // 0xFX18 Set sound
+    // Sets sound timer to VX
+    uint8_t x = (cmd & 0x0F00) >> 8;
+    emu->sound.remaining = emu->registers[x];
+  } else if ((cmd & 0xF0FF) == 0xF01E) { // 0xFX1E Add to index
+    // Add VX to idx
+    uint8_t x = (cmd & 0x0F00) >> 8;
+    emu->idx += emu->registers[x];
+  } else if ((cmd & 0xF0FF) == 0xF00A) { // 0xFX0A Wait for key
+    uint8_t x = (cmd & 0x0F00) >> 8;
+    // blocks until key is pressed
+    while (current_input != x || current_input != INPUT_EXIT) {
+      // Wait unless quit
+      if (current_input != INPUT_NONE) {
+        emu->registers[x] = current_input;
+      }
+    }
+    // TODO: This needs lots of fixing. PC should maybe be decremented here? Not
+    // sure what that would do but the docs seems to specify it. Timer also need
+    // to keep running, which I think means this needs to be handled entirely
+    // differently. Probably something like a global wait bool that skips
+    // instructions but not timers
+  } else if ((cmd & 0xF0FF) == 0xF029) { // 0xFX29 Font character
+    // idx is set to the address of the hexidecimal char in VX
+    uint8_t x = (cmd & 0x0F00) >> 8;
+    emu->idx = FONT_OFFSET + ((emu->registers[x] & 0x0F) * 5);
+  } else if ((cmd & 0x0F00) == 0xF033) { // 0xFX33 Decimal conversion
+    // stores decimal digits for the number VX in memory starting at idx
+    // always stores 3 digits
+    uint8_t x = (cmd & 0x0F00) >> 8;
+    uint8_t num = emu->registers[x];
+    uint8_t* start = &emu->ram.memory[emu->idx];
+    start[2] = num % 10;
+    start[1] = (num / 10) % 10;
+    start[0] = (num / 100) % 10;
+  } else if ((cmd & 0xF0FF) == 0xF055) { // 0xFX55 Store in memory
+    // each register 0-X inclusive is stored in successive memory values
+    // starting with idx
+    uint8_t x = (cmd & 0x0F00) >> 8;
+    uint8_t* start = &emu->ram.memory[emu->idx];
+    for (int i = 0; i < x; i++) {
+      start[i] = emu->registers[i];
+    }
+  } else if ((cmd & 0xF0FF) == 0xF065) { // 0xFX65 Load from memory
+    // values idx -> (idx + x - 1) are assigned to V0 -> VX
+    uint8_t x = (cmd & 0x0F00) >> 8;
+    uint8_t* start = &emu->ram.memory[emu->idx];
+    for (int i = 0; i < x; i++) {
+      emu->registers[i] = start[i];
+    }
   } else {
     success = false;
   }

@@ -8,8 +8,6 @@
 // 000-1FF was used for intepreter, can be left blank
 // I'm storing the font there as is typical
 
-#define FONT_OFFSET 0x050
-
 // Create and initialize a new RAM struct of expected size
 bool ram__create(struct ram* ptr) {
   uint8_t* memory = malloc(sizeof(uint8_t) * RAM_SIZE);
