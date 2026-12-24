@@ -1,3 +1,4 @@
+#include "include/font.h"
 #include <stdbool.h>
 #include <stdint.h>
 

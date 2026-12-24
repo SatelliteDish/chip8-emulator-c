@@ -1,6 +1,6 @@
-#include "chip8.test.h"
-#include "counter/counter.test.h"
-#include "stack.test.h"
+#include "counter/include/counter.test.h"
+#include "include/chip8.test.h"
+#include "include/stack.test.h"
 #include <CUnit/Basic.h>
 #include <CUnit/CUnit.h>
 #include <stdbool.h>

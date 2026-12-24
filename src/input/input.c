@@ -1,4 +1,4 @@
-#include "input.h"
+#include "include/input.h"
 #include <SDL3/SDL.h>
 
 // INPUTS - Key(Mapping)

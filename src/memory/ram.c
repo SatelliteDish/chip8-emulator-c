@@ -1,5 +1,5 @@
-#include "ram.h"
-#include "font.h"
+#include "include/ram.h"
+#include "include/font.h"
 #include <stdlib.h>
 
 // RAM: 4KB 4096 bytes

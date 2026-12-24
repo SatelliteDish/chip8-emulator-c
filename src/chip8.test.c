@@ -1,5 +1,5 @@
-#include "chip8.h"
-#include "chip8.test.h"
+#include "include/chip8.test.h"
+#include "include/chip8.h"
 #include <CUnit/CUnit.h>
 #include <CUnit/TestDB.h>
 #include <stddef.h>

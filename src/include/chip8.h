@@ -1,9 +1,9 @@
 #ifndef CHIP8_H
 #define CHIP8_H
 
-#include "counter/counter.h"
-#include "display/display.h"
-#include "memory/ram.h"
+#include "../counter/include/counter.h"
+#include "../display/include/display.h"
+#include "../memory/include/ram.h"
 #include "stack.h"
 #include <stddef.h>
 

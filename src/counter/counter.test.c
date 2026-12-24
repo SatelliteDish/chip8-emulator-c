@@ -1,5 +1,5 @@
-#include "counter.h"
-#include "counter.test.h"
+#include "include/counter.h"
+#include "include/counter.test.h"
 #include <CUnit/CUnit.h>
 #include <CUnit/TestDB.h>
 #include <stdbool.h>

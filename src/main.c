@@ -1,4 +1,4 @@
-#include "chip8.h"
+#include "include/chip8.h"
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_main.h>
@@ -45,28 +45,6 @@ int main(int argc, char* argv[]) {
   unsigned char quit = 0;
   SDL_Event ev;
   SDL_zero(ev);
-
-  // struct timespec rem, req = {0, 16666666}; // 1/60 second
-  //
-  // while (quit == 0) {
-  //   if (SDL_PollEvent(&ev) == true) {
-  //     if (ev.type == SDL_EVENT_QUIT) {
-  //       quit = 1;
-  //     } else if (ev.type == SDL_EVENT_KEY_DOWN) {
-  //       enum input key = input__from_scancode(ev.key.scancode);
-  //       unsigned char* sprite =
-  //           key == INPUT_NONE ? NULL : ram__find_char(emu.ram, key);
-  //       if (sprite != NULL) {
-  //         display__clear(emu.display);
-  //         display__draw_sprite(emu.display, 32, 16, sprite, 5);
-  //       }
-  //
-  //       display__update(emu.display);
-  //     }
-  //   }
-  //
-  //   nanosleep(&req, &rem);
-  // }
 
   chip8__execute(&emu);
 

@@ -1,9 +1,9 @@
-#include "chip8.h"
-#include "counter/counter.h"
-#include "display/display.h"
-#include "input/input.h"
-#include "memory/ram.h"
-#include "stack.h"
+#include "include/chip8.h"
+#include "counter/include/counter.h"
+#include "display/include/display.h"
+#include "include/stack.h"
+#include "input/include/input.h"
+#include "memory/include/ram.h"
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
@@ -30,6 +30,10 @@ bool chip8__init(struct chip8* emu) {
   emu->timer = counter__new();
   emu->timer = counter__new();
   SDL_zero(current_input);
+
+  for (int i = 0; i < 16; i++) { // Zero registers
+    emu->registers[i] = 0;
+  }
 
   return true;
 }
