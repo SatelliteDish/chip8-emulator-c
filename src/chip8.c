@@ -29,6 +29,7 @@ bool chip8__init(struct chip8* emu) {
   emu->load_len = 0;
   emu->timer = counter__new();
   emu->timer = counter__new();
+  SDL_zero(current_input);
 
   return true;
 }
