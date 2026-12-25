@@ -28,4 +28,7 @@ bool chip8__quit(struct chip8* emu);
 bool chip8__load(struct chip8* emu, uint8_t* data, size_t len);
 bool chip8__execute(struct chip8* emu);
 
+bool chip8__execute_command(struct chip8* emu,
+                            uint16_t cmd); // Exported for testing
+
 #endif
