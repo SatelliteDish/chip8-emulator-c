@@ -2,14 +2,13 @@
 #include "counter/include/counter.h"
 #include "display/include/display.h"
 #include "include/stack.h"
-#include "input/include/input.h"
 #include "memory/include/ram.h"
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
 
 #define EX_START 0x200
-
 enum input current_input;
 
 bool chip8__init(struct chip8* emu) {
@@ -83,8 +82,7 @@ bool chip8__execute_command(struct chip8* emu, uint16_t cmd) {
 
   if (cmd == 0x00E0) { // 0x00E0 Clear screen
     // clear the entire screen
-    success =
-        display__clear(emu->display) ? display__update(emu->display) : false;
+    success = display__clear(&emu->display);
   } else if ((cmd & 0xF000) == 0x1000) { // 0x1NNN Jump
     // set PC to NNN
     uint16_t addr = cmd & 0x0FFF;
@@ -105,7 +103,7 @@ bool chip8__execute_command(struct chip8* emu, uint16_t cmd) {
   } else if ((cmd & 0xF000) == 0xB000) { // 0xBNNN Set IDX w/ offset
     // set index register to NNN + V0
     emu->idx = (cmd & 0x0FFF) + emu->registers[0x0];
-  } else if ((cmd * 0xF000) == 0xC000) { // 0xCXNN Random
+  } else if ((cmd & 0xF000) == 0xC000) { // 0xCXNN Random
     // Generates a random number, ANDs it with NN, stores result in VX
     uint8_t x = (cmd & 0x0F00) >> 8;
     uint8_t nn = cmd & 0x00FF;
@@ -119,7 +117,7 @@ bool chip8__execute_command(struct chip8* emu, uint16_t cmd) {
     uint8_t* sprite = &emu->ram.memory[emu->idx];
     uint8_t sprite_len = cmd & 0x000F;
 
-    display__draw_sprite(emu->display, x, y, sprite, sprite_len);
+    display__draw_sprite(&emu->display, x, y, sprite, sprite_len);
   } else if ((cmd & 0xF000) == 0x2000) { // 0x2NNN Call Subroutine
     // move to NNN and push return location
     uint16_t addr = cmd & 0x0FFF;
@@ -163,8 +161,8 @@ bool chip8__execute_command(struct chip8* emu, uint16_t cmd) {
     }
   } else if ((cmd & 0xF0FF) == 0xE09E) { // 0xEX9E Skip if key
     // skips one instruction if key X is currently pressed
-    uint8_t key = (cmd & 0x0F00) >> 8;
-    if (current_input == key) {
+    printf("Current: %X, expected: %X\n", current_input, (cmd & 0x0F00) >> 8);
+    if (((current_input << 8) & 0xEF9E) == cmd) {
       emu->pc += 2;
     }
   } else if ((cmd & 0xF0FF) == 0xE0A1) { // 0xEXA1 Skip if not key
@@ -257,15 +255,15 @@ bool chip8__execute_command(struct chip8* emu, uint16_t cmd) {
     // idx is set to the address of the hexidecimal char in VX
     uint8_t x = (cmd & 0x0F00) >> 8;
     emu->idx = FONT_OFFSET + ((emu->registers[x] & 0x0F) * 5);
-  } else if ((cmd & 0x0F00) == 0xF033) { // 0xFX33 Decimal conversion
+  } else if ((cmd & 0xF0FF) == 0xF033) { // 0xFX33 Decimal conversion
     // stores decimal digits for the number VX in memory starting at idx
     // always stores 3 digits
     uint8_t x = (cmd & 0x0F00) >> 8;
     uint8_t num = emu->registers[x];
-    uint8_t* start = &emu->ram.memory[emu->idx];
-    start[2] = num % 10;
-    start[1] = (num / 10) % 10;
-    start[0] = (num / 100) % 10;
+    uint16_t start = emu->idx;
+    emu->ram.memory[start + 2] = num % 10;
+    emu->ram.memory[start + 1] = num / 10 % 10;
+    emu->ram.memory[start] = num / 100 % 10;
   } else if ((cmd & 0xF0FF) == 0xF055) { // 0xFX55 Store in memory
     // each register 0-X inclusive is stored in successive memory values
     // starting with idx
@@ -311,10 +309,10 @@ bool chip8__execute(struct chip8* emu) {
     }
     if (!chip8__execute_command(emu, cmd)) {
       success = false;
-      break&;
+      break;
     }
     if (timer / 16666666 > 0) {
-      display__update(emu->display);
+      display__update(&emu->display);
       counter__decrement(&emu->timer);
       counter__decrement(&emu->sound);
     }

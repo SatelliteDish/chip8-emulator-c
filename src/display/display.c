@@ -55,12 +55,12 @@ SDL_Surface* display__get_surface(struct display d) {
   return SDL_GetWindowSurface(d.window);
 }
 
-void display__set_pixel(struct display d, uint8_t x, uint8_t y) {
+void display__set_pixel(struct display* d, uint8_t x, uint8_t y) {
   if (x >= SCREEN_WIDTH || y >= SCREEN_HEIGHT) {
     return;
   }
 
-  SDL_Surface* surface = display__get_surface(d);
+  SDL_Surface* surface = display__get_surface(*d);
   if (SDL_MUSTLOCK(surface)) {
     if (!SDL_LockSurface(surface)) {
       return;
@@ -68,8 +68,8 @@ void display__set_pixel(struct display d, uint8_t x, uint8_t y) {
   }
 
   Uint8* row = (Uint8*)surface->pixels + (y * SCREEN_MULT) * surface->pitch;
-  uint64_t x_mask = 0x01 << x;
-  Uint32 color = d.screen[y] ^ x_mask == x_mask
+  uint64_t x_mask = (long)1 << x;
+  Uint32 color = (d->screen[y] ^ x_mask) != 0
                      ? SDL_MapSurfaceRGB(surface, 255, 255, 255)
                      : SDL_MapSurfaceRGB(surface, 0, 0, 0);
 
@@ -78,7 +78,7 @@ void display__set_pixel(struct display d, uint8_t x, uint8_t y) {
                    .w = SCREEN_MULT,
                    .h = SCREEN_MULT};
   SDL_FillSurfaceRect(surface, &rect, color);
-  d.screen[y] = d.screen[y] ^ x_mask;
+  d->screen[y] = d->screen[y] ^ x_mask;
 
   if (SDL_MUSTLOCK(surface)) {
     SDL_UnlockSurface(surface);
@@ -87,7 +87,7 @@ void display__set_pixel(struct display d, uint8_t x, uint8_t y) {
   return;
 }
 
-bool display__draw_sprite(struct display d, uint8_t x, uint8_t y,
+bool display__draw_sprite(struct display* d, uint8_t x, uint8_t y,
                           uint8_t* sprite, size_t len) {
   for (int sr = 0; sr < len; sr++) { // sprite row
     for (int sc = 0; sc < 8; sc++) { // sprite column
@@ -100,13 +100,16 @@ bool display__draw_sprite(struct display d, uint8_t x, uint8_t y,
   return true;
 }
 
-bool display__clear(struct display d) {
-  SDL_Surface* surface = display__get_surface(d);
+bool display__clear(struct display* d) {
+  SDL_Surface* surface = display__get_surface(*d);
+  for (uint8_t i = 0; i < SCREEN_HEIGHT; i++) {
+    d->screen[i] = 0;
+  }
   Uint32 color = SDL_MapSurfaceRGB(
       surface, 0, 0, 0); // Black, empty. Clear would make it hard to see
   return SDL_FillSurfaceRect(surface, NULL, color); // NULL to fill
 }
 
-bool display__update(struct display d) {
-  return SDL_UpdateWindowSurface(d.window);
+bool display__update(struct display* d) {
+  return SDL_UpdateWindowSurface(d->window);
 }

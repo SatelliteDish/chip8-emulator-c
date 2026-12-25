@@ -122,6 +122,56 @@ static void random_values_as_expected() {
 }
 
 /********************************************
+ *                0xFX33
+ *******************************************/
+static void decimal_conversion_works_as_expected() {
+  struct chip8 emu = get_chip8();
+
+  uint8_t reg = rand() & 0x0F;
+  uint16_t cmd = 0xF033 | (reg << 8);
+
+  emu.registers[reg] = 123;
+  chip8__execute_command(&emu, cmd);
+
+  CU_ASSERT_EQUAL(emu.ram.memory[emu.idx], 1);
+  CU_ASSERT_EQUAL(emu.ram.memory[emu.idx + 1], 2);
+  CU_ASSERT_EQUAL(emu.ram.memory[emu.idx + 2], 3);
+
+  emu.registers[reg] = 5;
+  chip8__execute_command(&emu, cmd);
+
+  CU_ASSERT_EQUAL(emu.ram.memory[emu.idx], 0);
+  CU_ASSERT_EQUAL(emu.ram.memory[emu.idx + 1], 0);
+  CU_ASSERT_EQUAL(emu.ram.memory[emu.idx + 2], 5);
+
+  emu.registers[reg] = 255;
+  chip8__execute_command(&emu, cmd);
+
+  CU_ASSERT_EQUAL(emu.ram.memory[emu.idx], 2);
+  CU_ASSERT_EQUAL(emu.ram.memory[emu.idx + 1], 5);
+  CU_ASSERT_EQUAL(emu.ram.memory[emu.idx + 2], 5);
+}
+
+/********************************************
+ *                0xEX93
+ *******************************************/
+static void skips_if_key_pressed() {
+  struct chip8 emu = get_chip8();
+  uint16_t start = emu.pc;
+
+  current_input = INPUT_NONE;
+  chip8__execute_command(&emu, 0xE39E);
+  CU_ASSERT_EQUAL(emu.pc, start);
+
+  current_input = INPUT_5;
+  chip8__execute_command(&emu, 0xE39E);
+  CU_ASSERT_EQUAL(emu.pc, start);
+
+  chip8__execute_command(&emu, 0xE59E);
+  CU_ASSERT_EQUAL(emu.pc, start + 2);
+}
+
+/********************************************
  *                Setup
  *******************************************/
 static int init_suite() { return 0; }
@@ -140,5 +190,7 @@ bool add_chip8_suite() {
          CU_ADD_TEST(suite, add_sums_to_expected) &&
          CU_ADD_TEST(suite, set_idx_changes_idx_to_expected) &&
          CU_ADD_TEST(suite, set_with_offset_changes_idx_to_expected) &&
-         CU_ADD_TEST(suite, random_values_as_expected);
+         CU_ADD_TEST(suite, random_values_as_expected) &&
+         CU_ADD_TEST(suite, decimal_conversion_works_as_expected) &&
+         CU_ADD_TEST(suite, skips_if_key_pressed);
 }

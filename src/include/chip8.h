@@ -3,9 +3,12 @@
 
 #include "../counter/include/counter.h"
 #include "../display/include/display.h"
+#include "../input/include/input.h"
 #include "../memory/include/ram.h"
 #include "stack.h"
 #include <stddef.h>
+
+extern enum input current_input;
 
 struct chip8 {
   // pointers

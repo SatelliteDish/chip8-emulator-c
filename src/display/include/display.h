@@ -13,10 +13,10 @@ struct display {
 bool display__init(struct display* d);
 bool display__quit(struct display* d);
 
-void display__set_pixel(struct display d, unsigned char x, unsigned char y);
-bool display__draw_sprite(struct display, uint8_t x, uint8_t y, uint8_t* sprite,
-                          size_t len);
-bool display__clear(struct display d);
-bool display__update(struct display d);
+void display__set_pixel(struct display* d, unsigned char x, unsigned char y);
+bool display__draw_sprite(struct display* d, uint8_t x, uint8_t y,
+                          uint8_t* sprite, size_t len);
+bool display__clear(struct display* d);
+bool display__update(struct display* d);
 
 #endif
