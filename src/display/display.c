@@ -1,5 +1,6 @@
 #include "include/display.h"
 #include <SDL3/SDL.h>
+#include <SDL3/SDL_init.h>
 #include <SDL3/SDL_pixels.h>
 #include <stdbool.h>
 
@@ -18,19 +19,27 @@ bool display__init(struct display* d) {
     return false;
   }
 
-  d->window = SDL_CreateWindow(SCREEN_TITLE, SCREEN_WIDTH * SCREEN_MULT,
-                               SCREEN_HEIGHT * SCREEN_MULT, 0);
-  if (d->window == NULL) {
+  SDL_Window* window = SDL_CreateWindow(
+      SCREEN_TITLE, SCREEN_WIDTH * SCREEN_MULT, SCREEN_HEIGHT * SCREEN_MULT, 0);
+
+  if (window == NULL) {
     SDL_Log("Window could not be created! Error: %s\n", SDL_GetError());
+    SDL_Quit();
     return false;
   }
-  SDL_Surface* surface = SDL_GetWindowSurface(d->window);
+  SDL_Surface* surface = SDL_GetWindowSurface(window);
   if (surface == NULL) {
     SDL_Log("Could not create surface!: Error: %s\n", SDL_GetError());
+    SDL_Quit();
     return false;
   }
+  SDL_UpdateWindowSurface(window);
 
-  SDL_UpdateWindowSurface(d->window);
+  *d = (struct display){
+      .window = window,
+      .screen = {0},
+  };
+
   return true;
 }
 
@@ -46,7 +55,7 @@ SDL_Surface* display__get_surface(struct display d) {
   return SDL_GetWindowSurface(d.window);
 }
 
-void display__set_pixel(struct display d, unsigned char x, unsigned char y) {
+void display__set_pixel(struct display d, uint8_t x, uint8_t y) {
   if (x >= SCREEN_WIDTH || y >= SCREEN_HEIGHT) {
     return;
   }
@@ -59,15 +68,17 @@ void display__set_pixel(struct display d, unsigned char x, unsigned char y) {
   }
 
   Uint8* row = (Uint8*)surface->pixels + (y * SCREEN_MULT) * surface->pitch;
-  Uint32 existing_color = ((Uint32*)row)[(x * SCREEN_MULT)];
-  Uint32 color = existing_color == SDL_MapSurfaceRGB(surface, 0, 0, 0)
+  uint64_t x_mask = 0x01 << x;
+  Uint32 color = d.screen[y] ^ x_mask == x_mask
                      ? SDL_MapSurfaceRGB(surface, 255, 255, 255)
                      : SDL_MapSurfaceRGB(surface, 0, 0, 0);
+
   SDL_Rect rect = {.x = x * SCREEN_MULT,
                    .y = y * SCREEN_MULT,
                    .w = SCREEN_MULT,
                    .h = SCREEN_MULT};
   SDL_FillSurfaceRect(surface, &rect, color);
+  d.screen[y] = d.screen[y] ^ x_mask;
 
   if (SDL_MUSTLOCK(surface)) {
     SDL_UnlockSurface(surface);

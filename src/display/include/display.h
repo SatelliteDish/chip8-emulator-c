@@ -7,6 +7,7 @@
 
 struct display {
   SDL_Window* window;
+  uint64_t screen[32]; // 64 bits * 32
 };
 
 bool display__init(struct display* d);

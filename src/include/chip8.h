@@ -13,6 +13,9 @@ struct chip8 {
   uint16_t idx; // index register
   size_t load_len;
 
+  // state
+  uint8_t waiting;
+
   // resources
   struct display display;
   struct stack stack;

@@ -29,6 +29,7 @@ bool chip8__init(struct chip8* emu) {
   emu->load_len = 0;
   emu->timer = counter__new();
   emu->timer = counter__new();
+  emu->waiting = 0x00;
   SDL_zero(current_input);
 
   for (int i = 0; i < 16; i++) { // Zero registers
@@ -246,12 +247,7 @@ bool chip8__execute_command(struct chip8* emu, uint16_t cmd) {
   } else if ((cmd & 0xF0FF) == 0xF00A) { // 0xFX0A Wait for key
     uint8_t x = (cmd & 0x0F00) >> 8;
     // blocks until key is pressed
-    while (current_input != x || current_input != INPUT_EXIT) {
-      // Wait unless quit
-      if (current_input != INPUT_NONE) {
-        emu->registers[x] = current_input;
-      }
-    }
+    emu->waiting = 0x10 & x;
     // TODO: This needs lots of fixing. PC should maybe be decremented here? Not
     // sure what that would do but the docs seems to specify it. Timer also need
     // to keep running, which I think means this needs to be handled entirely
@@ -295,20 +291,35 @@ bool chip8__execute_command(struct chip8* emu, uint16_t cmd) {
 bool chip8__execute(struct chip8* emu) {
   uint16_t cmd;
   bool success = true;
+  bool running = true;
 
   struct timespec rem, req = {0, 1428571}; // 1/700 second
-  while (chip8__scan(emu, &cmd)) {
+  long timer = 0;
+  while (running) {
     current_input = poll_event();
     if (current_input == INPUT_EXIT) {
       SDL_Log("Received exit\n");
       break;
     }
-    if (!chip8__execute_command(emu, cmd)) {
-      success = false;
+    if ((emu->waiting & 0xF0) == 0x10 &&
+        current_input != (emu->waiting & 0x0F)) {
       break;
     }
-    display__update(emu->display);
+
+    if (!chip8__scan(emu, &cmd)) {
+      break;
+    }
+    if (!chip8__execute_command(emu, cmd)) {
+      success = false;
+      break&;
+    }
+    if (timer / 16666666 > 0) {
+      display__update(emu->display);
+      counter__decrement(&emu->timer);
+      counter__decrement(&emu->sound);
+    }
     nanosleep(&req, &rem);
+    timer += 1428571;
   }
 
   return success;
