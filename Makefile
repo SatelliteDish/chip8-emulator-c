@@ -26,6 +26,11 @@ bin: $(OUT) $(OBJS)
 	$(CC) $(filter-out build,$^) -o $(BIN_OUT)/chip8 $(LDFLAGS)
 	find ./src \( -name *.o -o -name *.d -type f \) -exec mv {} $(OBJ_OUT) \;
 
+
+debug: $(OUT) $(OBJS)
+	$(CC) $(filter-out build,$^) -Og -ggdb -g -o $(BIN_OUT)/chip8-debug $(LDFLAGS)
+	find ./src \( -name *.o -o -name *.d -type f \) -exec mv {} $(OBJ_OUT) \;
+
 run: bin
 	$(BIN_OUT)/chip8
 

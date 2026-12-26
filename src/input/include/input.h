@@ -25,5 +25,6 @@ enum input : uint8_t {
 };
 
 enum input poll_event();
+bool key_is_pressed(uint8_t key);
 
 #endif

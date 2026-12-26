@@ -2,6 +2,7 @@
 #include "counter/include/counter.h"
 #include "display/include/display.h"
 #include "include/stack.h"
+#include "input/include/input.h"
 #include "memory/include/ram.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -117,7 +118,11 @@ bool chip8__execute_command(struct chip8* emu, uint16_t cmd) {
     uint8_t* sprite = &emu->ram.memory[emu->idx];
     uint8_t sprite_len = cmd & 0x000F;
 
-    display__draw_sprite(&emu->display, x, y, sprite, sprite_len);
+    if (display__draw_sprite(&emu->display, x, y, sprite, sprite_len)) {
+      emu->registers[0xF] = 1;
+    } else {
+      emu->registers[0xF] = 0;
+    }
   } else if ((cmd & 0xF000) == 0x2000) { // 0x2NNN Call Subroutine
     // move to NNN and push return location
     uint16_t addr = cmd & 0x0FFF;
@@ -160,15 +165,15 @@ bool chip8__execute_command(struct chip8* emu, uint16_t cmd) {
       emu->pc += 2;
     }
   } else if ((cmd & 0xF0FF) == 0xE09E) { // 0xEX9E Skip if key
-    // skips one instruction if key X is currently pressed
-    printf("Current: %X, expected: %X\n", current_input, (cmd & 0x0F00) >> 8);
-    if (((current_input << 8) & 0xEF9E) == cmd) {
+    // skips one instruction if key VX is currently pressed
+    uint8_t x = (cmd & 0x0F00) >> 8;
+    if (key_is_pressed(emu->registers[x])) {
       emu->pc += 2;
     }
   } else if ((cmd & 0xF0FF) == 0xE0A1) { // 0xEXA1 Skip if not key
     // skips one instruction if key X is not currently pressed
-    uint8_t key = (cmd & 0x0F00) >> 8;
-    if (current_input != key) {
+    uint8_t x = (cmd & 0x0F00) >> 8;
+    if (!key_is_pressed(emu->registers[x])) {
       emu->pc += 2;
     }
   } else if ((cmd & 0xF00F) == 0x8000) { // 0x8XY0 Set
@@ -200,14 +205,16 @@ bool chip8__execute_command(struct chip8* emu, uint16_t cmd) {
     // VX is set to VX - VY
     uint8_t x = (cmd & 0x0F00) >> 8;
     uint8_t y = (cmd & 0x00F0) >> 4;
+    emu->registers[0xF] =
+        emu->registers[x] >= emu->registers[y] ? 1 : 0; // set carry register
     emu->registers[x] = emu->registers[x] - emu->registers[y];
-    emu->registers[0xF] = x > y ? 1 : 0; // set carry register
   } else if ((cmd & 0xF00F) == 0x8007) { // 0x8XY7 Subtract
     // VX is set to VY - VX
     uint8_t x = (cmd & 0x0F00) >> 8;
     uint8_t y = (cmd & 0x00F0) >> 4;
+    emu->registers[0xF] =
+        emu->registers[y] >= emu->registers[x] ? 1 : 0; // set carry register
     emu->registers[x] = emu->registers[y] - emu->registers[x];
-    emu->registers[0xF] = y > x ? 1 : 0; // set carry register
   } else if ((cmd & 0xF00F) == 0x8006) { // 0x8XY6 Right Shift
     // set VX to VY, then shift 1 right
     uint8_t x = (cmd & 0x0F00) >> 8;
@@ -269,14 +276,14 @@ bool chip8__execute_command(struct chip8* emu, uint16_t cmd) {
     // starting with idx
     uint8_t x = (cmd & 0x0F00) >> 8;
     uint8_t* start = &emu->ram.memory[emu->idx];
-    for (int i = 0; i < x; i++) {
+    for (int i = 0; i <= x; i++) {
       start[i] = emu->registers[i];
     }
   } else if ((cmd & 0xF0FF) == 0xF065) { // 0xFX65 Load from memory
     // values idx -> (idx + x - 1) are assigned to V0 -> VX
     uint8_t x = (cmd & 0x0F00) >> 8;
     uint8_t* start = &emu->ram.memory[emu->idx];
-    for (int i = 0; i < x; i++) {
+    for (int i = 0; i <= x; i++) {
       emu->registers[i] = start[i];
     }
   } else {
@@ -299,8 +306,7 @@ bool chip8__execute(struct chip8* emu) {
       SDL_Log("Received exit\n");
       break;
     }
-    if ((emu->waiting & 0xF0) == 0x10 &&
-        current_input != (emu->waiting & 0x0F)) {
+    if ((emu->waiting & 0xF0) == 0x10 && !key_is_pressed(emu->waiting & 0x0F)) {
       break;
     }
 
@@ -312,6 +318,7 @@ bool chip8__execute(struct chip8* emu) {
       break;
     }
     if (timer / 16666666 > 0) {
+      timer -= 16666666;
       display__update(&emu->display);
       counter__decrement(&emu->timer);
       counter__decrement(&emu->sound);

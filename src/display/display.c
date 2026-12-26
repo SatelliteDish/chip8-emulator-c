@@ -55,23 +55,23 @@ SDL_Surface* display__get_surface(struct display d) {
   return SDL_GetWindowSurface(d.window);
 }
 
-void display__set_pixel(struct display* d, uint8_t x, uint8_t y) {
+bool display__set_pixel(struct display* d, uint8_t x, uint8_t y) {
   if (x >= SCREEN_WIDTH || y >= SCREEN_HEIGHT) {
-    return;
+    return false;
   }
 
   SDL_Surface* surface = display__get_surface(*d);
   if (SDL_MUSTLOCK(surface)) {
     if (!SDL_LockSurface(surface)) {
-      return;
+      return false;
     }
   }
 
   Uint8* row = (Uint8*)surface->pixels + (y * SCREEN_MULT) * surface->pitch;
   uint64_t x_mask = (long)1 << x;
-  Uint32 color = (d->screen[y] ^ x_mask) != 0
-                     ? SDL_MapSurfaceRGB(surface, 255, 255, 255)
-                     : SDL_MapSurfaceRGB(surface, 0, 0, 0);
+  bool collision = ((d->screen[y] ^ x_mask) & x_mask) == 0;
+  Uint32 color = !collision ? SDL_MapSurfaceRGB(surface, 255, 255, 255)
+                            : SDL_MapSurfaceRGB(surface, 0, 0, 0);
 
   SDL_Rect rect = {.x = x * SCREEN_MULT,
                    .y = y * SCREEN_MULT,
@@ -84,20 +84,23 @@ void display__set_pixel(struct display* d, uint8_t x, uint8_t y) {
     SDL_UnlockSurface(surface);
   }
 
-  return;
+  return collision;
 }
 
 bool display__draw_sprite(struct display* d, uint8_t x, uint8_t y,
                           uint8_t* sprite, size_t len) {
+  bool collision = false;
   for (int sr = 0; sr < len; sr++) { // sprite row
     for (int sc = 0; sc < 8; sc++) { // sprite column
       uint8_t mask = 1 << sc;
       if ((sprite[sr] & mask) == mask) {
-        display__set_pixel(d, 8 - sc - 1 + x, sr + y);
+        if (display__set_pixel(d, 8 - sc - 1 + x, sr + y) && !collision) {
+          collision = true;
+        }
       }
     }
   }
-  return true;
+  return collision;
 }
 
 bool display__clear(struct display* d) {
